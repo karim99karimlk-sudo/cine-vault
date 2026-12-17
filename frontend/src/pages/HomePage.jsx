@@ -212,34 +212,12 @@ export function HomePage({
                 <h2 className="cv-section-title" style={{ marginBottom: 0 }}>
                   {section.title}
                 </h2>
-                <div className="cv-section-actions">
-                  {section.items.length > 0 && (
-                    <div className="cv-carousel-nav-btns">
-                      <button
-                        type="button"
-                        className="cv-carousel-nav-btn"
-                        onClick={() => scrollRow(section.key, 'left')}
-                        aria-label={`Scroll ${section.title} left`}
-                      >
-                        ‹
-                      </button>
-                      <button
-                        type="button"
-                        className="cv-carousel-nav-btn"
-                        onClick={() => scrollRow(section.key, 'right')}
-                        aria-label={`Scroll ${section.title} right`}
-                      >
-                        ›
-                      </button>
-                    </div>
-                  )}
-                  <Link
-                    to={`/movies?category=${section.key}`}
-                    className="cv-explore-link"
-                  >
-                    Explore All →
-                  </Link>
-                </div>
+                <Link
+                  to={`/movies?category=${section.key}`}
+                  className="cv-explore-link"
+                >
+                  Explore All →
+                </Link>
               </div>
 
               {homeLoading ? (
@@ -256,6 +234,15 @@ export function HomePage({
                 </div>
               ) : (
                 <div className="cv-trending-carousel-wrap">
+                  <button
+                    type="button"
+                    className="cv-carousel-edge-btn cv-carousel-edge-left"
+                    onClick={() => scrollRow(section.key, 'left')}
+                    aria-label={`Scroll ${section.title} left`}
+                  >
+                    ‹
+                  </button>
+
                   <div
                     className="cv-trending-carousel"
                     ref={(el) => {
@@ -277,6 +264,15 @@ export function HomePage({
                       </div>
                     ))}
                   </div>
+
+                  <button
+                    type="button"
+                    className="cv-carousel-edge-btn cv-carousel-edge-right"
+                    onClick={() => scrollRow(section.key, 'right')}
+                    aria-label={`Scroll ${section.title} right`}
+                  >
+                    ›
+                  </button>
                 </div>
               )}
             </section>

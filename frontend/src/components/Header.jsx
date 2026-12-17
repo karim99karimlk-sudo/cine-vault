@@ -10,10 +10,32 @@ import {
   faRightFromBracket,
   faBookmark,
   faChevronDown,
+  faClockRotateLeft,
+  faFire,
 } from '@fortawesome/free-solid-svg-icons';
-import { searchMulti, getImageUrl } from '../services/tmdb';
+import { searchMulti, fetchTrendingMovies, getImageUrl } from '../services/tmdb';
 import { useDebounce } from '../hooks/useDebounce';
 import './header.css';
+
+const RECENT_SEARCHES_KEY = 'cv_recent_searches';
+const FALLBACK_TRENDING_CHIPS = [
+  'Interstellar',
+  'Dune',
+  'Breaking Bad',
+  'Christopher Nolan',
+  'Stranger Things',
+  'Oppenheimer',
+];
+
+function loadRecentSearches() {
+  try {
+    const raw = localStorage.getItem(RECENT_SEARCHES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((s) => typeof s === 'string' && s.trim()) : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function Header({
   watchlistCount = 0,
@@ -31,6 +53,8 @@ export default function Header({
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [recentSearches, setRecentSearches] = useState(loadRecentSearches);
+  const [trendingChips, setTrendingChips] = useState(FALLBACK_TRENDING_CHIPS);
 
   const debouncedQuery = useDebounce(searchQuery.trim(), 400);
   const searchBoxRef = useRef(null);
@@ -76,6 +100,59 @@ export default function Header({
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
+
+  // Fetch live trending titles once for quick search chips
+  useEffect(() => {
+    let isMounted = true;
+    fetchTrendingMovies('week', 1)
+      .then((data) => {
+        if (!isMounted) return;
+        const titles = (data.results || [])
+          .map((item) => item.title || item.name)
+          .filter(Boolean)
+          .slice(0, 6);
+        if (titles.length > 0) {
+          setTrendingChips(titles);
+        }
+      })
+      .catch(() => {
+        // Keep fallback trending chips
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Persist recent searches to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(recentSearches));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [recentSearches]);
+
+  const addRecentSearch = (term) => {
+    const cleaned = term.trim();
+    if (!cleaned) return;
+    setRecentSearches((prev) => {
+      const next = [cleaned, ...prev.filter((s) => s.toLowerCase() !== cleaned.toLowerCase())];
+      return next.slice(0, 6);
+    });
+  };
+
+  const removeRecentSearch = (term, e) => {
+    e.stopPropagation();
+    setRecentSearches((prev) => prev.filter((s) => s !== term));
+  };
+
+  const handleChipClick = (term) => {
+    setSearchQuery(term);
+    setHighlightedIndex(-1);
+    setLoading(true);
+    setIsDropdownOpen(true);
+    addRecentSearch(term);
+  };
 
   // Fetch search results for floating dropdown
   useEffect(() => {
@@ -124,10 +201,15 @@ export default function Header({
     setResults([]);
     setHighlightedIndex(-1);
     setLoading(false);
-    setIsDropdownOpen(false);
+    setIsDropdownOpen(true);
   };
 
   const handleSelectResult = (item) => {
+    if (searchQuery.trim()) {
+      addRecentSearch(searchQuery.trim());
+    } else if (item.title || item.name) {
+      addRecentSearch(item.title || item.name);
+    }
     setIsDropdownOpen(false);
     setHighlightedIndex(-1);
     if (item.media_type === 'person') {
@@ -248,7 +330,7 @@ export default function Header({
             onChange={handleInputChange}
             onKeyDown={handleInputKeyDown}
             onFocus={() => {
-              if (searchQuery.trim()) setIsDropdownOpen(true);
+              setIsDropdownOpen(true);
             }}
             aria-label="Search movies, TV shows, and actors"
             aria-expanded={isDropdownOpen}
@@ -265,10 +347,73 @@ export default function Header({
             </button>
           )}
 
-          {/* Floating Search Results Dropdown */}
-          {isDropdownOpen && searchQuery.trim() && (
-            <div className="cv-search-dropdown" role="listbox" aria-label="Search results">
-              {loading ? (
+          {/* Floating Search Dropdown: Empty state (Recent + Trending) OR Live Results */}
+          {isDropdownOpen && (
+            <div className="cv-search-dropdown" role="listbox" aria-label="Search suggestions and results">
+              {!searchQuery.trim() ? (
+                <div className="cv-search-suggestions">
+                  {recentSearches.length > 0 && (
+                    <div className="cv-search-suggestion-group">
+                      <div className="cv-search-suggestion-header">
+                        <span className="cv-search-suggestion-title">
+                          <FontAwesomeIcon icon={faClockRotateLeft} /> Recent Searches
+                        </span>
+                        <button
+                          type="button"
+                          className="cv-search-clear-recent"
+                          onClick={() => setRecentSearches([])}
+                        >
+                          Clear all
+                        </button>
+                      </div>
+                      <div className="cv-search-chips">
+                        {recentSearches.map((term) => (
+                          <div
+                            key={term}
+                            className="cv-search-chip recent"
+                            onClick={() => handleChipClick(term)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') handleChipClick(term);
+                            }}
+                          >
+                            <span>{term}</span>
+                            <button
+                              type="button"
+                              className="cv-search-chip-remove"
+                              onClick={(e) => removeRecentSearch(term, e)}
+                              aria-label={`Remove ${term} from recent searches`}
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="cv-search-suggestion-group">
+                    <div className="cv-search-suggestion-header">
+                      <span className="cv-search-suggestion-title">
+                        <FontAwesomeIcon icon={faFire} className="cv-search-fire-icon" /> Trending Now
+                      </span>
+                    </div>
+                    <div className="cv-search-chips">
+                      {trendingChips.map((title) => (
+                        <button
+                          key={title}
+                          type="button"
+                          className="cv-search-chip trending"
+                          onClick={() => handleChipClick(title)}
+                        >
+                          {title}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : loading ? (
                 <div className="cv-search-dropdown-status">
                   Searching for "{searchQuery.trim()}"...
                 </div>

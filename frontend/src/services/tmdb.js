@@ -304,6 +304,83 @@ export async function fetchTvDetails(tvId) {
 }
 
 /**
+ * Discover movies or TV shows with real TMDB server-side filters (/discover/movie or /discover/tv)
+ * @param {object} options
+ * @param {'movie'|'tv'} [options.mediaType='movie']
+ * @param {number|string|null} [options.genreId]
+ * @param {number|string|null} [options.year]
+ * @param {number|string|null} [options.minRating]
+ * @param {'default'|'rating'|'newest'} [options.sortBy='default']
+ * @param {number} [options.page=1]
+ */
+export async function discoverTitles({
+  mediaType = 'movie',
+  genreId = null,
+  year = null,
+  minRating = null,
+  sortBy = 'default',
+  page = 1,
+} = {}) {
+  const isTv = mediaType === 'tv';
+  const endpoint = isTv ? '/discover/tv' : '/discover/movie';
+
+  let tmdbSort = 'popularity.desc';
+  let minVotes;
+
+  if (sortBy === 'rating') {
+    tmdbSort = 'vote_average.desc';
+    minVotes = 200;
+  } else if (sortBy === 'newest') {
+    tmdbSort = isTv ? 'first_air_date.desc' : 'primary_release_date.desc';
+    minVotes = 20;
+  }
+
+  if (minRating && (!minVotes || minVotes < 50)) {
+    minVotes = 50;
+  }
+
+  const params = {
+    language: 'en-US',
+    include_adult: 'false',
+    sort_by: tmdbSort,
+    page,
+    with_genres: genreId || undefined,
+    'vote_average.gte': minRating || undefined,
+    'vote_count.gte': minVotes,
+  };
+
+  if (year) {
+    if (isTv) {
+      params.first_air_date_year = year;
+    } else {
+      params.primary_release_year = year;
+    }
+  }
+
+  const data = await tmdbFetch(endpoint, params);
+  return {
+    ...data,
+    results: (data.results || []).map((item) => ({
+      ...item,
+      media_type: isTv ? 'tv' : 'movie',
+      title: item.title || item.name || 'Untitled',
+      release_date: item.release_date || item.first_air_date || '',
+    })),
+  };
+}
+
+/**
+ * Fetch TV season details including episodes (/tv/{id}/season/{season_number})
+ * @param {number|string} tvId
+ * @param {number|string} seasonNumber
+ */
+export async function fetchTvSeasonDetails(tvId, seasonNumber) {
+  return tmdbFetch(`/tv/${tvId}/season/${seasonNumber}`, {
+    language: 'en-US',
+  });
+}
+
+/**
  * Fetch official TMDB movie & TV genre lists (/genre/movie/list & /genre/tv/list)
  * @returns {Promise<{ genres: Array<{ id: number, name: string }> }>}
  */

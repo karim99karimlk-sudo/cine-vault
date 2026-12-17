@@ -1,8 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faStar, faClock } from '@fortawesome/free-solid-svg-icons';
-import { fetchMovieDetails, fetchTvDetails, getImageUrl } from '../services/tmdb';
+import { faStar, faClock, faTv } from '@fortawesome/free-solid-svg-icons';
+import {
+  fetchMovieDetails,
+  fetchTvDetails,
+  fetchTvSeasonDetails,
+  getImageUrl,
+} from '../services/tmdb';
 import './MovieModal.css';
 
 function formatRuntime(minutes) {
@@ -24,11 +29,19 @@ export default function MovieModal({
   const [error, setError] = useState(null);
   const [showTrailer, setShowTrailer] = useState(false);
 
+  // TV Season & Episodes state
+  const [selectedSeason, setSelectedSeason] = useState(null);
+  const [seasonData, setSeasonData] = useState(null);
+  const [seasonError, setSeasonError] = useState(null);
+
+  const isTvShow = Boolean(
+    movie && (movie.media_type === 'tv' || (!movie.title && Boolean(movie.name)))
+  );
+
   useEffect(() => {
     if (!movie?.id) return;
 
     let isMounted = true;
-    const isTvShow = movie.media_type === 'tv' || (!movie.title && Boolean(movie.name));
     const fetchDetails = isTvShow ? fetchTvDetails : fetchMovieDetails;
 
     fetchDetails(movie.id)
@@ -49,7 +62,50 @@ export default function MovieModal({
     return () => {
       isMounted = false;
     };
-  }, [movie?.id, movie?.media_type, movie?.title, movie?.name]);
+  }, [movie?.id, isTvShow]);
+
+  // Available TV seasons (prefer regular seasons > 0, fallback to all)
+  const seasons = useMemo(() => {
+    const raw = details?.seasons || [];
+    const regular = raw.filter((s) => s.season_number > 0);
+    return regular.length > 0 ? regular : raw;
+  }, [details?.seasons]);
+
+  const activeSeasonNumber =
+    selectedSeason !== null ? selectedSeason : seasons[0]?.season_number ?? null;
+
+  useEffect(() => {
+    if (!isTvShow || !movie?.id || activeSeasonNumber === null) return;
+
+    let isMounted = true;
+
+    fetchTvSeasonDetails(movie.id, activeSeasonNumber)
+      .then((data) => {
+        if (isMounted) {
+          setSeasonData(data);
+          setSeasonError(null);
+        }
+      })
+      .catch((err) => {
+        if (isMounted) {
+          setSeasonError(err.message || 'Failed to load episodes.');
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isTvShow, movie?.id, activeSeasonNumber]);
+
+  const seasonLoading =
+    isTvShow &&
+    activeSeasonNumber !== null &&
+    (!seasonData || seasonData.season_number !== activeSeasonNumber) &&
+    !seasonError;
+  const activeEpisodes =
+    seasonData && seasonData.season_number === activeSeasonNumber
+      ? seasonData.episodes || []
+      : [];
 
   // Close on Escape key & lock body scroll
   useEffect(() => {
@@ -200,6 +256,12 @@ export default function MovieModal({
               <FontAwesomeIcon icon={faStar} /> {rating}
             </span>
             <span>{releaseYear}</span>
+            {isTvShow && details?.number_of_seasons ? (
+              <span>
+                <FontAwesomeIcon icon={faTv} /> {details.number_of_seasons}{' '}
+                {details.number_of_seasons === 1 ? 'Season' : 'Seasons'}
+              </span>
+            ) : null}
             {details?.runtime ? (
               <span>
                 <FontAwesomeIcon icon={faClock} /> {formatRuntime(details.runtime)}
@@ -273,6 +335,97 @@ export default function MovieModal({
                       </div>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {/* TV Show Seasons & Episodes Explorer */}
+              {isTvShow && seasons.length > 0 && (
+                <div className="cv-seasons-section">
+                  <div className="cv-seasons-header">
+                    <div className="cv-crew-label" style={{ marginBottom: 0 }}>
+                      Episodes{' '}
+                      {activeEpisodes.length > 0 ? `(${activeEpisodes.length})` : ''}
+                    </div>
+                    <select
+                      className="cv-season-select"
+                      value={activeSeasonNumber ?? ''}
+                      onChange={(e) => {
+                        setSeasonError(null);
+                        setSelectedSeason(Number(e.target.value));
+                      }}
+                      aria-label="Select season"
+                    >
+                      {seasons.map((s) => (
+                        <option key={s.id || s.season_number} value={s.season_number}>
+                          {s.name || `Season ${s.season_number}`}
+                          {s.episode_count ? ` (${s.episode_count} eps)` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {seasonError ? (
+                    <div className="cv-error-inline">
+                      ⚠️ Could not load season episodes: {seasonError}
+                    </div>
+                  ) : seasonLoading ? (
+                    <div className="cv-episodes-list" aria-busy="true">
+                      {Array.from({ length: 3 }).map((_, idx) => (
+                        <div key={idx} className="cv-episode-card cv-episode-skeleton">
+                          <div className="cv-episode-still cv-skeleton-shimmer" />
+                          <div className="cv-episode-info">
+                            <div
+                              className="cv-skeleton-line cv-skeleton-shimmer"
+                              style={{ width: '55%', height: '16px', marginBottom: '0.45rem' }}
+                            />
+                            <div
+                              className="cv-skeleton-line cv-skeleton-shimmer"
+                              style={{ width: '90%', height: '30px' }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : activeEpisodes.length === 0 ? (
+                    <p className="cv-episodes-empty">No episode information available for this season.</p>
+                  ) : (
+                    <div className="cv-episodes-list">
+                      {activeEpisodes.map((ep) => (
+                        <div key={ep.id || ep.episode_number} className="cv-episode-card">
+                          <div className="cv-episode-still-wrap">
+                            <img
+                              src={getImageUrl(ep.still_path || data.backdrop_path, 'w300')}
+                              alt={ep.name || `Episode ${ep.episode_number}`}
+                              className="cv-episode-still"
+                              loading="lazy"
+                            />
+                            <span className="cv-episode-num">E{ep.episode_number}</span>
+                          </div>
+                          <div className="cv-episode-info">
+                            <div className="cv-episode-top">
+                              <h4 className="cv-episode-title">
+                                {ep.episode_number}. {ep.name || `Episode ${ep.episode_number}`}
+                              </h4>
+                              <div className="cv-episode-meta">
+                                {ep.runtime ? <span>{formatRuntime(ep.runtime)}</span> : null}
+                                {typeof ep.vote_average === 'number' && ep.vote_average > 0 ? (
+                                  <span className="cv-meta-rating">
+                                    <FontAwesomeIcon icon={faStar} /> {ep.vote_average.toFixed(1)}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+                            {ep.air_date && (
+                              <div className="cv-episode-date">{ep.air_date}</div>
+                            )}
+                            <p className="cv-episode-overview">
+                              {ep.overview || 'No synopsis available for this episode.'}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 

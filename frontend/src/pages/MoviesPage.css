@@ -11,3 +11,92 @@
   gap: 1rem;
   margin-bottom: 1.75rem;
 }
+
+/* TMDB DISCOVERY CONTROLS */
+.cv-discover-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.cv-discover-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.cv-discover-label svg {
+  color: var(--accent-red);
+}
+
+.cv-discover-selects {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.cv-discover-select {
+  background: var(--bg-primary);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.86rem;
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition: var(--transition);
+}
+
+.cv-discover-select:hover,
+.cv-discover-select:focus {
+  border-color: var(--accent-red);
+}
+
+.cv-discover-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: rgba(229, 9, 20, 0.14);
+  border: 1px solid rgba(229, 9, 20, 0.4);
+  color: #ff6b6b;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: var(--transition);
+}
+
+.cv-discover-reset-btn:hover {
+  background: var(--accent-red);
+  color: white;
+  border-color: var(--accent-red);
+}
+
+@media (max-width: 600px) {
+  .cv-discover-controls {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .cv-discover-selects {
+    width: 100%;
+  }
+  .cv-discover-select {
+    flex: 1;
+    min-width: 120px;
+  }
+}
