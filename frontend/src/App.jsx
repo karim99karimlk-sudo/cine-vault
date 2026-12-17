@@ -3,12 +3,14 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import MovieModal from './components/MovieModal';
+import AuthModal from './components/AuthModal';
 import HomePage from './pages/HomePage';
 import MoviesPage from './pages/MoviesPage';
 import ActorPage from './pages/ActorPage';
 import WatchlistPage from './pages/WatchlistPage';
 import { fetchGenres } from './services/tmdb';
 import { useWatchlist } from './hooks/useWatchlist';
+import { useAuth } from './hooks/useAuth';
 import './App.css';
 
 function App() {
@@ -22,10 +24,12 @@ function App() {
   }, [genres]);
 
   const [selectedMovie, setSelectedMovie] = useState(null);
+  const [authModalMode, setAuthModalMode] = useState(null); // null | 'login' | 'signup'
   const [toastMessage, setToastMessage] = useState(null);
   const toastTimerRef = useRef(null);
 
   const { watchlist, isInWatchlist, toggleWatchlist } = useWatchlist();
+  const { user, signUp, logIn, logOut } = useAuth();
 
   useEffect(() => {
     let isMounted = true;
@@ -66,6 +70,11 @@ function App() {
     [isInWatchlist, toggleWatchlist, showToast]
   );
 
+  const handleLogOut = useCallback(() => {
+    logOut();
+    showToast('You have been logged out.');
+  }, [logOut, showToast]);
+
   return (
     <BrowserRouter>
       <div className="cv-app">
@@ -73,6 +82,9 @@ function App() {
           watchlistCount={watchlist.length}
           genreMap={genreMap}
           onSelectMovie={setSelectedMovie}
+          user={user}
+          onOpenAuth={(mode) => setAuthModalMode(mode)}
+          onLogOut={handleLogOut}
         />
 
         <Routes>
@@ -134,6 +146,17 @@ function App() {
             onClose={() => setSelectedMovie(null)}
             onToggleWatchlist={handleToggleWatchlist}
             onSelectMovie={setSelectedMovie}
+          />
+        )}
+
+        {authModalMode && (
+          <AuthModal
+            key={authModalMode}
+            initialMode={authModalMode}
+            onClose={() => setAuthModalMode(null)}
+            onLogIn={logIn}
+            onSignUp={signUp}
+            onSuccess={showToast}
           />
         )}
 

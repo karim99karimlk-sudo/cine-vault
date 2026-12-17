@@ -292,10 +292,20 @@ body {
 }
 
 .cv-user-profile {
+  position: relative;
   display: flex;
   align-items: center;
-  cursor: pointer;
   flex-shrink: 0;
+}
+
+.cv-profile-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  padding: 0.15rem;
+  border-radius: 50px;
+  transition: var(--transition);
 }
 
 .cv-avatar {
@@ -305,10 +315,169 @@ body {
   object-fit: cover;
   border: 2px solid var(--accent-red);
   transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.cv-avatar:hover {
-  transform: scale(1.05);
+.cv-avatar-guest {
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  border-color: var(--border-color);
+  font-size: 0.95rem;
+}
+
+.cv-profile-trigger:hover .cv-avatar-guest,
+.cv-profile-trigger.open .cv-avatar-guest {
+  border-color: var(--accent-red);
+  color: var(--text-main);
+}
+
+.cv-avatar-initials {
+  background: linear-gradient(135deg, var(--accent-red), #9b050d);
+  color: white;
+  font-weight: 700;
+  font-size: 0.95rem;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.cv-profile-chevron {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.cv-profile-trigger:hover .cv-profile-chevron,
+.cv-profile-trigger.open .cv-profile-chevron {
+  color: var(--text-main);
+}
+
+.cv-profile-trigger.open .cv-profile-chevron {
+  transform: rotate(180deg);
+}
+
+/* PROFILE DROPDOWN MENU */
+.cv-profile-dropdown {
+  position: absolute;
+  top: calc(100% + 0.7rem);
+  right: 0;
+  width: 240px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.75);
+  z-index: 1200;
+  padding: 0.5rem;
+  animation: profileFadeIn 0.18s ease;
+}
+
+@keyframes profileFadeIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.cv-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.6rem;
+}
+
+.cv-profile-header-avatar {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
+.cv-profile-guest-header {
+  padding: 0.55rem 0.65rem;
+}
+
+.cv-profile-user-meta {
+  overflow: hidden;
+}
+
+.cv-profile-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cv-profile-email {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cv-profile-divider {
+  height: 1px;
+  background: var(--border-color);
+  margin: 0.4rem 0;
+}
+
+.cv-profile-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-main);
+  text-align: left;
+  transition: var(--transition);
+}
+
+.cv-profile-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.cv-profile-item-icon {
+  width: 15px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.cv-profile-item:hover .cv-profile-item-icon {
+  color: var(--text-main);
+}
+
+.cv-profile-primary-action {
+  background: rgba(229, 9, 20, 0.14);
+  color: #ff6b6b;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.cv-profile-primary-action .cv-profile-item-icon {
+  color: var(--accent-red);
+}
+
+.cv-profile-primary-action:hover {
+  background: var(--accent-red);
+  color: white;
+}
+
+.cv-profile-primary-action:hover .cv-profile-item-icon {
+  color: white;
+}
+
+.cv-profile-logout {
+  color: #ff6b6b;
+}
+
+.cv-profile-logout .cv-profile-item-icon {
+  color: #ff6b6b;
+}
+
+.cv-profile-logout:hover {
+  background: rgba(229, 9, 20, 0.16);
 }
 
 .cv-mobile-menu-btn {
@@ -355,18 +524,22 @@ body {
 }
 
 @media (max-width: 520px) {
-  .cv-user-profile {
+  .cv-profile-chevron {
     display: none;
   }
+  .cv-avatar {
+    width: 34px;
+    height: 34px;
+  }
   .cv-search-input {
-    width: 135px;
+    width: 120px;
     font-size: 0.82rem;
   }
   .cv-search-input:focus {
-    width: 155px;
+    width: 145px;
   }
   .cv-search-dropdown {
     width: calc(100vw - 2rem);
-    right: -2.5rem;
+    right: -4.2rem;
   }
 }

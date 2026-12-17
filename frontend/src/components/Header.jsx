@@ -1,7 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faMagnifyingGlass, faStar } from '@fortawesome/free-solid-svg-icons';
+import {
+  faMagnifyingGlass,
+  faStar,
+  faUser,
+  faRightToBracket,
+  faUserPlus,
+  faRightFromBracket,
+  faBookmark,
+  faChevronDown,
+} from '@fortawesome/free-solid-svg-icons';
 import { searchMulti, getImageUrl } from '../services/tmdb';
 import { useDebounce } from '../hooks/useDebounce';
 import './header.css';
@@ -10,17 +19,22 @@ export default function Header({
   watchlistCount = 0,
   genreMap = {},
   onSelectMovie = () => {},
+  user = null,
+  onOpenAuth = () => {},
+  onLogOut = () => {},
 }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
   const debouncedQuery = useDebounce(searchQuery.trim(), 400);
   const searchBoxRef = useRef(null);
+  const profileRef = useRef(null);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -37,17 +51,21 @@ export default function Header({
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Close dropdown when clicking outside or pressing Escape
+  // Close dropdowns when clicking outside or pressing Escape
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
         setIsDropdownOpen(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setIsProfileOpen(false);
       }
     };
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         setIsDropdownOpen(false);
+        setIsProfileOpen(false);
       }
     };
 
@@ -350,13 +368,129 @@ export default function Header({
           )}
         </div>
 
-        <Link to="/watchlist" className="cv-user-profile" title="My Watchlist" onClick={closeMobileMenu}>
-          <img
-            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=120"
-            alt="User Avatar"
-            className="cv-avatar"
-          />
-        </Link>
+        <div className="cv-user-profile" ref={profileRef}>
+          <button
+            type="button"
+            className={`cv-profile-trigger ${isProfileOpen ? 'open' : ''}`}
+            onClick={() => setIsProfileOpen((prev) => !prev)}
+            aria-label="Account menu"
+            aria-expanded={isProfileOpen}
+            title={user ? user.name : 'Sign in or Log in'}
+          >
+            {user ? (
+              <span className="cv-avatar cv-avatar-initials">
+                {user.name.trim().charAt(0).toUpperCase()}
+              </span>
+            ) : (
+              <span className="cv-avatar cv-avatar-guest">
+                <FontAwesomeIcon icon={faUser} />
+              </span>
+            )}
+            <FontAwesomeIcon icon={faChevronDown} className="cv-profile-chevron" />
+          </button>
+
+          {isProfileOpen && (
+            <div className="cv-profile-dropdown" role="menu" aria-label="User account">
+              {user ? (
+                <>
+                  <div className="cv-profile-header">
+                    <span className="cv-avatar cv-avatar-initials cv-profile-header-avatar">
+                      {user.name.trim().charAt(0).toUpperCase()}
+                    </span>
+                    <div className="cv-profile-user-meta">
+                      <div className="cv-profile-name">{user.name}</div>
+                      <div className="cv-profile-email">{user.email}</div>
+                    </div>
+                  </div>
+
+                  <div className="cv-profile-divider" />
+
+                  <Link
+                    to="/watchlist"
+                    className="cv-profile-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsProfileOpen(false);
+                      closeMobileMenu();
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faBookmark} className="cv-profile-item-icon" />
+                    <span>My List</span>
+                    <span className="cv-badge" style={{ marginLeft: 'auto' }}>
+                      {watchlistCount}
+                    </span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    className="cv-profile-item cv-profile-logout"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsProfileOpen(false);
+                      onLogOut();
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faRightFromBracket} className="cv-profile-item-icon" />
+                    <span>Log Out</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="cv-profile-guest-header">
+                    <div className="cv-profile-name">Welcome to CineVault</div>
+                    <div className="cv-profile-email">Sign in or create an account</div>
+                  </div>
+
+                  <div className="cv-profile-divider" />
+
+                  <button
+                    type="button"
+                    className="cv-profile-item cv-profile-primary-action"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsProfileOpen(false);
+                      onOpenAuth('login');
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faRightToBracket} className="cv-profile-item-icon" />
+                    <span>Log In</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="cv-profile-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsProfileOpen(false);
+                      onOpenAuth('signup');
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faUserPlus} className="cv-profile-item-icon" />
+                    <span>Sign Up</span>
+                  </button>
+
+                  <div className="cv-profile-divider" />
+
+                  <Link
+                    to="/watchlist"
+                    className="cv-profile-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsProfileOpen(false);
+                      closeMobileMenu();
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faBookmark} className="cv-profile-item-icon" />
+                    <span>My List</span>
+                    <span className="cv-badge" style={{ marginLeft: 'auto' }}>
+                      {watchlistCount}
+                    </span>
+                  </Link>
+                </>
+              )}
+            </div>
+          )}
+        </div>
 
         <button
           type="button"

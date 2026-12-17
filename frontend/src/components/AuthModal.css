@@ -1,0 +1,217 @@
+.cv-auth-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 6, 8, 0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 2500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  animation: authFadeIn 0.2s ease;
+}
+
+@keyframes authFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.cv-auth-modal {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 2rem;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+  animation: authScaleUp 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes authScaleUp {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.cv-auth-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+}
+
+.cv-auth-close:hover {
+  background: var(--accent-red);
+  border-color: var(--accent-red);
+  color: white;
+}
+
+.cv-auth-header {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.cv-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.4rem;
+  margin-bottom: 0.65rem;
+}
+
+.cv-auth-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 0.35rem;
+}
+
+.cv-auth-subtitle {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.cv-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  background: var(--bg-primary);
+  padding: 0.3rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  margin-bottom: 1.35rem;
+}
+
+.cv-auth-tab {
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: var(--transition);
+}
+
+.cv-auth-tab:hover {
+  color: var(--text-main);
+}
+
+.cv-auth-tab.active {
+  background: var(--accent-red);
+  color: white;
+}
+
+.cv-auth-error {
+  background: rgba(229, 9, 20, 0.14);
+  border: 1px solid var(--accent-red);
+  color: #ff8a8a;
+  font-size: 0.85rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 8px;
+  margin-bottom: 1.15rem;
+}
+
+.cv-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+
+.cv-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.cv-auth-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cv-auth-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cv-auth-input-icon {
+  position: absolute;
+  left: 0.9rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.cv-auth-input {
+  width: 100%;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 0.7rem 0.9rem 0.7rem 2.45rem;
+  color: var(--text-main);
+  font-size: 0.92rem;
+  font-family: inherit;
+  outline: none;
+  transition: var(--transition);
+}
+
+.cv-auth-input-password {
+  padding-right: 2.5rem;
+}
+
+.cv-auth-input:focus {
+  border-color: var(--accent-red);
+  box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.15);
+}
+
+.cv-auth-eye-btn {
+  position: absolute;
+  right: 0.8rem;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  transition: var(--transition);
+}
+
+.cv-auth-eye-btn:hover {
+  color: var(--text-main);
+}
+
+.cv-auth-submit {
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.8rem;
+}
+
+.cv-auth-footer {
+  text-align: center;
+  margin-top: 1.35rem;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.cv-auth-switch-link {
+  color: var(--accent-red);
+  font-weight: 600;
+  font-size: inherit;
+}
+
+.cv-auth-switch-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .cv-auth-modal {
+    padding: 1.5rem 1.25rem;
+  }
+}
