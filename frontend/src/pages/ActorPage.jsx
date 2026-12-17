@@ -65,9 +65,12 @@ export default function ActorPage({
     };
   }, [id]);
 
+  const activePerson = person && String(person.id) === String(id) ? person : null;
+  const isLoading = (loading || !activePerson) && !error;
+
   // Deduplicate and sort actor's combined movie & TV credits
   const filmography = useMemo(() => {
-    const rawCast = person?.combined_credits?.cast || person?.movie_credits?.cast || [];
+    const rawCast = activePerson?.combined_credits?.cast || activePerson?.movie_credits?.cast || [];
     const seen = new Set();
     const uniqueItems = [];
 
@@ -93,11 +96,11 @@ export default function ActorPage({
       const scoreB = (b.popularity || 0) + (b.vote_count || 0) * 0.05;
       return scoreB - scoreA;
     });
-  }, [person, sortBy, mediaFilter]);
+  }, [activePerson, sortBy, mediaFilter]);
 
-  const data = person || passedActor || { id, name: 'Actor Profile' };
-  const age = calculateAge(person?.birthday, person?.deathday);
-  const biography = person?.biography?.trim() || '';
+  const data = activePerson || passedActor || { id, name: 'Actor Profile' };
+  const age = calculateAge(activePerson?.birthday, activePerson?.deathday);
+  const biography = activePerson?.biography?.trim() || '';
   const isLongBio = biography.length > 550;
   const displayedBio =
     !bioExpanded && isLongBio ? `${biography.slice(0, 550).trim()}...` : biography;
@@ -136,7 +139,7 @@ export default function ActorPage({
         <div className="cv-actor-details">
           <div className="cv-actor-badges">
             <span className="cv-actor-dept-badge">
-              🎭 {person?.known_for_department || 'Acting'}
+              🎭 {activePerson?.known_for_department || passedActor?.known_for_department || 'Acting'}
             </span>
             {passedActor?.character && (
               <span className="cv-genre-tag">
@@ -147,7 +150,7 @@ export default function ActorPage({
 
           <h1 className="cv-actor-name">{data.name}</h1>
 
-          {loading ? (
+          {isLoading ? (
             <div className="cv-actor-skeleton-info" aria-hidden="true">
               <div
                 className="cv-skeleton-line cv-skeleton-shimmer"
@@ -169,30 +172,30 @@ export default function ActorPage({
           ) : (
             <>
               <div className="cv-actor-meta-grid">
-                {person?.birthday && (
+                {activePerson?.birthday && (
                   <div className="cv-actor-meta-item">
                     <span className="cv-crew-label">Born</span>
                     <span className="cv-crew-val">
-                      {person.birthday}
-                      {age !== null && !person.deathday ? ` (${age} years old)` : ''}
+                      {activePerson.birthday}
+                      {age !== null && !activePerson.deathday ? ` (${age} years old)` : ''}
                     </span>
                   </div>
                 )}
 
-                {person?.deathday && (
+                {activePerson?.deathday && (
                   <div className="cv-actor-meta-item">
                     <span className="cv-crew-label">Died</span>
                     <span className="cv-crew-val">
-                      {person.deathday}
+                      {activePerson.deathday}
                       {age !== null ? ` (aged ${age})` : ''}
                     </span>
                   </div>
                 )}
 
-                {person?.place_of_birth && (
+                {activePerson?.place_of_birth && (
                   <div className="cv-actor-meta-item">
                     <span className="cv-crew-label">Place of Birth</span>
-                    <span className="cv-crew-val">{person.place_of_birth}</span>
+                    <span className="cv-crew-val">{activePerson.place_of_birth}</span>
                   </div>
                 )}
 
@@ -277,7 +280,7 @@ export default function ActorPage({
           </div>
         </div>
 
-        {loading ? (
+        {isLoading ? (
           <SkeletonGrid count={10} />
         ) : filmography.length === 0 ? (
           <div className="cv-empty-state">

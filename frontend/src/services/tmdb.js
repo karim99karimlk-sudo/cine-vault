@@ -232,6 +232,49 @@ export async function searchMovies(query, page = 1) {
 }
 
 /**
+ * Search movies, TV shows, and actors/people by query (/search/multi)
+ * @param {string} query
+ * @param {number} page
+ */
+export async function searchMulti(query, page = 1) {
+  const data = await tmdbFetch('/search/multi', {
+    query,
+    include_adult: 'false',
+    language: 'en-US',
+    page,
+  });
+  return {
+    ...data,
+    results: (data.results || [])
+      .filter(
+        (item) =>
+          item.media_type === 'movie' ||
+          item.media_type === 'tv' ||
+          item.media_type === 'person'
+      )
+      .map((item) => {
+        if (item.media_type === 'person') {
+          return {
+            ...item,
+            media_type: 'person',
+            name: item.name || 'Unknown',
+            title: item.name || 'Unknown',
+            profile_path: item.profile_path || null,
+            known_for_department: item.known_for_department || 'Acting',
+            known_for: item.known_for || [],
+          };
+        }
+        return {
+          ...item,
+          media_type: item.media_type || (item.first_air_date ? 'tv' : 'movie'),
+          title: item.title || item.name || 'Untitled',
+          release_date: item.release_date || item.first_air_date || '',
+        };
+      }),
+  };
+}
+
+/**
  * Fetch full movie details including credits, videos, recommendations, and watch providers
  * @param {number|string} movieId
  */

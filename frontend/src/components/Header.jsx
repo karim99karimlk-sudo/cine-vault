@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMagnifyingGlass, faStar } from '@fortawesome/free-solid-svg-icons';
-import { searchMovies, getImageUrl } from '../services/tmdb';
+import { searchMulti, getImageUrl } from '../services/tmdb';
 import { useDebounce } from '../hooks/useDebounce';
 import './header.css';
 
@@ -23,6 +23,7 @@ export default function Header({
   const searchBoxRef = useRef(null);
 
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const currentCategory = searchParams.get('category') || 'popular';
   const pathname = location.pathname;
@@ -65,7 +66,7 @@ export default function Header({
     }
 
     let isMounted = true;
-    searchMovies(debouncedQuery, 1)
+    searchMulti(debouncedQuery, 1)
       .then((data) => {
         if (!isMounted) return;
         setResults((data.results || []).slice(0, 8));
@@ -108,10 +109,14 @@ export default function Header({
     setIsDropdownOpen(false);
   };
 
-  const handleSelectResult = (movie) => {
+  const handleSelectResult = (item) => {
     setIsDropdownOpen(false);
     setHighlightedIndex(-1);
-    onSelectMovie(movie);
+    if (item.media_type === 'person') {
+      navigate(`/actor/${item.id}`, { state: { actor: item } });
+      return;
+    }
+    onSelectMovie(item);
   };
 
   const handleInputKeyDown = (e) => {
@@ -220,14 +225,14 @@ export default function Header({
           <input
             type="text"
             className="cv-search-input"
-            placeholder="Search movies & TV shows..."
+            placeholder="Search movies, TV shows, actors..."
             value={searchQuery}
             onChange={handleInputChange}
             onKeyDown={handleInputKeyDown}
             onFocus={() => {
               if (searchQuery.trim()) setIsDropdownOpen(true);
             }}
-            aria-label="Search movies and TV shows"
+            aria-label="Search movies, TV shows, and actors"
             aria-expanded={isDropdownOpen}
           />
           {searchQuery && (
@@ -255,33 +260,73 @@ export default function Header({
                 </div>
               ) : (
                 <ul className="cv-search-results-list">
-                  {results.map((movie, idx) => {
-                    const isTv = movie.media_type === 'tv';
-                    const year = movie.release_date ? movie.release_date.slice(0, 4) : 'TBA';
+                  {results.map((item, idx) => {
+                    const isPerson = item.media_type === 'person';
+                    const isTv = item.media_type === 'tv';
+
+                    if (isPerson) {
+                      const knownForTitle =
+                        item.known_for?.[0]?.title || item.known_for?.[0]?.name || '';
+
+                      return (
+                        <li key={`person-${item.id}`}>
+                          <button
+                            type="button"
+                            className={`cv-search-result-item ${idx === highlightedIndex ? 'active' : ''}`}
+                            onMouseEnter={() => setHighlightedIndex(idx)}
+                            onClick={() => handleSelectResult(item)}
+                          >
+                            <img
+                              src={getImageUrl(item.profile_path, 'w185')}
+                              alt={item.name}
+                              className="cv-search-result-thumb person"
+                              loading="lazy"
+                            />
+                            <div className="cv-search-result-info">
+                              <div className="cv-search-result-title">{item.name}</div>
+                              <div className="cv-search-result-meta">
+                                <span className="cv-search-type-tag person">Actor</span>
+                                <span>{item.known_for_department || 'Acting'}</span>
+                                {knownForTitle && (
+                                  <>
+                                    <span>•</span>
+                                    <span className="cv-search-result-known-for">
+                                      {knownForTitle}
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    }
+
+                    const year = item.release_date ? item.release_date.slice(0, 4) : 'TBA';
                     const rating =
-                      typeof movie.vote_average === 'number' && movie.vote_average > 0
-                        ? movie.vote_average.toFixed(1)
+                      typeof item.vote_average === 'number' && item.vote_average > 0
+                        ? item.vote_average.toFixed(1)
                         : 'NR';
                     const primaryGenre =
-                      (movie.genre_ids?.[0] && genreMap[movie.genre_ids[0]]) ||
+                      (item.genre_ids?.[0] && genreMap[item.genre_ids[0]]) ||
                       (isTv ? 'TV Series' : 'Movie');
 
                     return (
-                      <li key={`${movie.media_type || 'item'}-${movie.id}`}>
+                      <li key={`${item.media_type || 'item'}-${item.id}`}>
                         <button
                           type="button"
                           className={`cv-search-result-item ${idx === highlightedIndex ? 'active' : ''}`}
                           onMouseEnter={() => setHighlightedIndex(idx)}
-                          onClick={() => handleSelectResult(movie)}
+                          onClick={() => handleSelectResult(item)}
                         >
                           <img
-                            src={getImageUrl(movie.poster_path, 'w185')}
-                            alt={movie.title}
+                            src={getImageUrl(item.poster_path, 'w185')}
+                            alt={item.title}
                             className="cv-search-result-thumb"
                             loading="lazy"
                           />
                           <div className="cv-search-result-info">
-                            <div className="cv-search-result-title">{movie.title}</div>
+                            <div className="cv-search-result-title">{item.title}</div>
                             <div className="cv-search-result-meta">
                               <span className={`cv-search-type-tag ${isTv ? 'tv' : 'movie'}`}>
                                 {isTv ? 'TV' : 'Movie'}
